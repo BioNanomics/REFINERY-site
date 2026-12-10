@@ -13,6 +13,10 @@ export interface SeasonEvent {
   name: string;
   eventLevel: EventLevel;
   source: string;
+  /** Registered but not played yet — see the `upcoming` note in content.config.ts. */
+  upcoming?: boolean;
+  date?: Date;
+  dateEnd?: Date;
 }
 
 export interface SeasonRecord {
@@ -74,6 +78,14 @@ export function groupTeamHistory<TRobot extends { year: number }>(
   return [...years.values()].sort((a, b) => b.year - a.year);
 }
 
+/** Splits a season's events into those already played and those the team is registered for. */
+export function splitSeasonEvents<T extends { upcoming?: boolean }>(events: T[]): { played: T[]; upcoming: T[] } {
+  return {
+    played: events.filter((event) => !event.upcoming),
+    upcoming: events.filter((event) => event.upcoming),
+  };
+}
+
 /** "12-3-1" — the plain W-L-T shorthand FIRST results pages themselves use. */
 export function formatRecord(record: SeasonRecord): string {
   return `${record.wins}-${record.losses}-${record.ties}`;
@@ -83,8 +95,10 @@ export function formatRecord(record: SeasonRecord): string {
  * FRC labels a season by the single calendar year it plays in ("2026"); FTC spans two
  * ("2024–2025") since its season runs across a school year. `year` is always the LATER of
  * the two — the convention this site already uses everywhere a season is stored (events,
- * awards, robots), matching FTCScout's own URLs, which key on that same ending year. This
- * just formats that one stored number back into the two-year label FTC actually publishes
+ * awards, robots) and in SEASON_GAMES (games.ts). Note that FIRST's FTC Events and FTCScout
+ * both key a season on its STARTING year instead (their "2025" is 2025–2026 DECODE), so a
+ * season or award copied from either source needs +1 before it's stored here. This just
+ * formats that one stored number back into the two-year label FTC actually publishes
  * seasons under; it doesn't change what's stored.
  */
 export function formatSeasonYear(program: 'FRC' | 'FTC', year: number): string {

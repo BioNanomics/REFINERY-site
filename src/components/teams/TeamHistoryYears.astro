@@ -16,7 +16,7 @@ import { ordinal, type TeamAward } from '../../utils/awards';
 import type { BannerColor } from '../../utils/banners';
 import { firstPlain } from '../../utils/first';
 import { seasonGame } from '../../utils/games';
-import { formatRecord, formatSeasonYear, type TeamYear } from '../../utils/teamHistory';
+import { formatRecord, formatSeasonYear, splitSeasonEvents, type TeamYear } from '../../utils/teamHistory';
 import FirstText from '../brand/FirstText.astro';
 import TeamHistoryAwardRow from './TeamHistoryAwardRow.astro';
 import TeamHistoryEvents from './TeamHistoryEvents.astro';
@@ -73,6 +73,7 @@ const fullSizeBySrc = new Map(
         awards: claimEventAwards(ev.name, entry.awards, matchedAwards),
       }));
       const unmatchedAwards = entry.awards.filter((award) => !matchedAwards.includes(award));
+      const { played: playedEvents, upcoming: upcomingEvents } = splitSeasonEvents(entry.events);
 
       // Resolved once per robot rather than repeated below: `showGame` is just this robot's
       // opt-in, the actual name/mark (if FIRST's directory has this program+year on file)
@@ -104,11 +105,12 @@ const fullSizeBySrc = new Map(
           <span class="flex flex-1 flex-wrap items-center justify-end gap-x-3 gap-y-1 font-mono text-xs text-slate-500">
             {entry.record && <span>{formatRecord(entry.record)}</span>}
             {entry.districtRank && <span>Rank {ordinal(entry.districtRank)}</span>}
-            {entry.events.length > 0 && (
+            {playedEvents.length > 0 && (
               <span>
-                {entry.events.length} event{entry.events.length === 1 ? '' : 's'}
+                {playedEvents.length} event{playedEvents.length === 1 ? '' : 's'}
               </span>
             )}
+            {upcomingEvents.length > 0 && <span>{upcomingEvents.length} upcoming</span>}
             {entry.awards.length > 0 && (
               <span>
                 {entry.awards.length} award{entry.awards.length === 1 ? '' : 's'}

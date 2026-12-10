@@ -9,6 +9,7 @@
  */
 import { ordinal, type TeamAward } from '../../utils/awards';
 import type { BannerColor } from '../../utils/banners';
+import { formatUtcDate } from '../../utils/dates';
 import { formatRecord, type SeasonEvent, type SeasonRecord } from '../../utils/teamHistory';
 import FirstText from '../brand/FirstText.astro';
 import TeamHistoryAwardRow from './TeamHistoryAwardRow.astro';
@@ -23,8 +24,28 @@ interface Props {
 }
 
 const { eventsWithAwards, record, districtRank, districtPoints, districtRankSource, bannerOf } = Astro.props;
+
+const played = eventsWithAwards.filter(({ event }) => !event.upcoming);
+const upcoming = eventsWithAwards
+  .filter(({ event }) => event.upcoming)
+  .map(({ event }) => event)
+  .sort((a, b) => (a.date?.valueOf() ?? 0) - (b.date?.valueOf() ?? 0));
+
+// Built pages are static, so an event still flagged upcoming after its date (results not
+// entered yet) says so rather than claiming it's still ahead.
+const builtAt = Date.now();
+const dateLabel = (event: SeasonEvent): string => {
+  if (!event.date) return '';
+  const start = formatUtcDate(event.date);
+  return event.dateEnd && event.dateEnd.valueOf() !== event.date.valueOf()
+    ? `${start} – ${formatUtcDate(event.dateEnd)}`
+    : start;
+};
+const isPast = (event: SeasonEvent): boolean => ((event.dateEnd ?? event.date)?.valueOf() ?? Infinity) < builtAt;
 ---
 
+<div class="space-y-4">
+{played.length > 0 && (
 <div>
   {/* h3, not h4: this sits directly under "Team History" (h2) in the outline, as a sibling
       of "Banners" (h3) — the per-season <details>/<summary> above it is not a heading, so
@@ -49,7 +70,7 @@ const { eventsWithAwards, record, districtRank, districtPoints, districtRankSour
       eventsWithAwards note for why this doesn't just repeat the event name a second time in
       a separate Awards list. */}
   <ul class="mt-2 space-y-3 text-sm">
-    {eventsWithAwards.map(({ event: ev, awards: wonHere }) => (
+    {played.map(({ event: ev, awards: wonHere }) => (
       <li>
         <a
           href={ev.source}
@@ -69,4 +90,30 @@ const { eventsWithAwards, record, districtRank, districtPoints, districtRankSour
       </li>
     ))}
   </ul>
+</div>
+)}
+{upcoming.length > 0 && (
+  <div>
+    {/* Same heading level as "Events" above, for the same reason. */}
+    <h3 class="font-mono text-xs font-semibold uppercase tracking-wide text-slate-500">Upcoming</h3>
+    <ul class="mt-2 space-y-2 text-sm">
+      {upcoming.map((ev) => (
+        <li class="flex flex-wrap items-baseline gap-x-2">
+          <a
+            href={ev.source}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-slate-700 hover:text-brand-accent hover:underline"
+          >
+            <FirstText text={ev.name} />
+          </a>
+          <span class="font-mono text-xs text-slate-500">
+            {dateLabel(ev)}
+            {isPast(ev) && ' · results pending'}
+          </span>
+        </li>
+      ))}
+    </ul>
+  </div>
+)}
 </div>
