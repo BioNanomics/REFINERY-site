@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatRecord, groupTeamHistory, type TeamSeason } from '../../src/utils/teamHistory';
+import { formatRecord, groupTeamHistory, splitSeasonEvents, type TeamSeason } from '../../src/utils/teamHistory';
 import type { TeamAward } from '../../src/utils/awards';
 
 const award = (over: Partial<TeamAward> = {}): TeamAward => ({
@@ -100,5 +100,19 @@ describe('formatRecord', () => {
 
   it('handles a winless record the same way', () => {
     expect(formatRecord({ wins: 0, losses: 5, ties: 0 })).toBe('0-5-0');
+  });
+});
+
+describe('splitSeasonEvents', () => {
+  it('separates registered events from played ones, keeping order', () => {
+    const events = [
+      { name: 'A', upcoming: false },
+      { name: 'B', upcoming: true },
+      { name: 'C' },
+      { name: 'D', upcoming: true },
+    ];
+    const { played, upcoming } = splitSeasonEvents(events);
+    expect(played.map((e) => e.name)).toEqual(['A', 'C']);
+    expect(upcoming.map((e) => e.name)).toEqual(['B', 'D']);
   });
 });

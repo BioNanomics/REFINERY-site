@@ -13,6 +13,10 @@ export interface SeasonEvent {
   name: string;
   eventLevel: EventLevel;
   source: string;
+  /** Registered but not played yet — see the `upcoming` note in content.config.ts. */
+  upcoming?: boolean;
+  date?: Date;
+  dateEnd?: Date;
 }
 
 export interface SeasonRecord {
@@ -72,6 +76,14 @@ export function groupTeamHistory<TRobot extends { year: number }>(
   }
 
   return [...years.values()].sort((a, b) => b.year - a.year);
+}
+
+/** Splits a season's events into those already played and those the team is registered for. */
+export function splitSeasonEvents<T extends { upcoming?: boolean }>(events: T[]): { played: T[]; upcoming: T[] } {
+  return {
+    played: events.filter((event) => !event.upcoming),
+    upcoming: events.filter((event) => event.upcoming),
+  };
 }
 
 /** "12-3-1" — the plain W-L-T shorthand FIRST results pages themselves use. */
