@@ -309,11 +309,31 @@ const teams = defineCollection({
               year: z.number().int().gte(1992),
               events: z
                 .array(
-                  z.object({
-                    name: z.string(),
-                    eventLevel: z.enum(EVENT_LEVELS),
-                    source: z.string().url(),
-                  }),
+                  z
+                    .object({
+                      name: z.string(),
+                      eventLevel: z.enum(EVENT_LEVELS),
+                      source: z.string().url(),
+                      // A registered event the team hasn't played yet. It renders under its
+                      // own "Upcoming" heading with its date and is left out of the season's
+                      // event count; `record` covers played events only. When the event has
+                      // been played, drop `upcoming` (and keep or drop the dates) and add its
+                      // qualification matches to `record`. `date` is required so the page can
+                      // say when, and so a stale flag shows "results pending" once the date
+                      // has passed instead of still calling a finished event upcoming.
+                      upcoming: z.boolean().default(false),
+                      date: z.coerce.date().optional(),
+                      dateEnd: z.coerce.date().optional(),
+                    })
+                    .superRefine((event, ctx) => {
+                      if (event.upcoming && !event.date) {
+                        ctx.addIssue({
+                          code: z.ZodIssueCode.custom,
+                          path: ['date'],
+                          message: 'An upcoming event needs its date.',
+                        });
+                      }
+                    }),
                 )
                 .default([]),
               record: z

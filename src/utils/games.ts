@@ -30,7 +30,8 @@ type Program = 'FRC' | 'FTC';
 // Both directories as supplied by the site maintainer (not independently verified against
 // FIRST's own publications). Keyed by the single stored `year` — for FTC that's the LATER
 // year of the two-year season it spans (see formatSeasonYear() in teamHistory.ts), same
-// convention already used for FTC events/awards/robots everywhere else on this site, so a
+// convention already used for FTC events/awards/robots everywhere else on this site (one
+// ahead of FTC Events' and FTCScout's own season numbers, which use the starting year), so a
 // season here is filed under the same number a team's `robots[].year: 2025` would carry for
 // what FIRST calls "2024–2025."
 export const SEASON_GAMES: Record<Program, Partial<Record<number, SeasonGame>>> = {
