@@ -361,6 +361,8 @@ seasons:
     districtRank: 12                          # optional, FRC only
     districtPoints: 58                        # optional
     districtRankSource: "https://..."         # REQUIRED whenever districtRank is set
+    image: ../../assets/teams/1501-2025.jpg   # optional team photo from that season
+    imageAlt: "Describe what is happening"    # REQUIRED whenever image is set
 ```
 
 Awards say what a team won, robots say what it built; `seasons` says it showed up and played.
@@ -371,6 +373,9 @@ event — not a per-event figure (The Blue Alliance and FTCScout already show th
 playoff results are left out because Winner/Finalist awards already represent them. Every
 event carries a `source`, and `districtRank` demands its own citation, for the same reason an
 award does.
+
+`image` is a photo of the *team* from that season, shown beside its events. A photo of the robot
+goes on its `robots` entry instead.
 
 #### Related teams
 

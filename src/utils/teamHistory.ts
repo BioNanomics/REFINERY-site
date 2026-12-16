@@ -5,7 +5,8 @@
  * Framework-free for the same reason as src/utils/teams.ts: the test suite runs on plain
  * Vite with no Astro plugin, so nothing here may import `astro:content` as a value. `TRobot`
  * is generic rather than a concrete type because a robot's `image` field is an Astro-specific
- * `ImageMetadata` at the call site — this file only ever reads `.year` off it.
+ * `ImageMetadata` at the call site — this file only ever reads `.year` off it. `TImage` is
+ * generic for the same reason: a season's own photo is passed through untouched.
  */
 import type { EventLevel, TeamAward } from './awards';
 
@@ -25,16 +26,18 @@ export interface SeasonRecord {
   ties: number;
 }
 
-export interface TeamSeason {
+export interface TeamSeason<TImage = unknown> {
   year: number;
   events: SeasonEvent[];
   record?: SeasonRecord;
   districtRank?: number;
   districtPoints?: number;
   districtRankSource?: string;
+  image?: TImage;
+  imageAlt?: string;
 }
 
-export interface TeamYear<TRobot> {
+export interface TeamYear<TRobot, TImage = unknown> {
   year: number;
   awards: TeamAward[];
   robots: TRobot[];
@@ -43,6 +46,8 @@ export interface TeamYear<TRobot> {
   districtRank?: number;
   districtPoints?: number;
   districtRankSource?: string;
+  image?: TImage;
+  imageAlt?: string;
 }
 
 /**
@@ -50,16 +55,16 @@ export interface TeamYear<TRobot> {
  * newest first. A year with, say, only a robot name and no award still gets a row, so the
  * accordion never silently drops a season a team actually played.
  */
-export function groupTeamHistory<TRobot extends { year: number }>(
+export function groupTeamHistory<TRobot extends { year: number }, TImage = unknown>(
   awards: TeamAward[],
   robots: TRobot[],
-  seasons: TeamSeason[],
-): TeamYear<TRobot>[] {
-  const years = new Map<number, TeamYear<TRobot>>();
-  const bucket = (year: number): TeamYear<TRobot> => {
+  seasons: TeamSeason<TImage>[],
+): TeamYear<TRobot, TImage>[] {
+  const years = new Map<number, TeamYear<TRobot, TImage>>();
+  const bucket = (year: number): TeamYear<TRobot, TImage> => {
     const existing = years.get(year);
     if (existing) return existing;
-    const created: TeamYear<TRobot> = { year, awards: [], robots: [], events: [] };
+    const created: TeamYear<TRobot, TImage> = { year, awards: [], robots: [], events: [] };
     years.set(year, created);
     return created;
   };
@@ -73,6 +78,8 @@ export function groupTeamHistory<TRobot extends { year: number }>(
     entry.districtRank = season.districtRank;
     entry.districtPoints = season.districtPoints;
     entry.districtRankSource = season.districtRankSource;
+    entry.image = season.image;
+    entry.imageAlt = season.imageAlt;
   }
 
   return [...years.values()].sort((a, b) => b.year - a.year);
