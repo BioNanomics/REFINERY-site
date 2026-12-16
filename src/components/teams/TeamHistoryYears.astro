@@ -11,6 +11,7 @@
  * page as before this component existed.
  */
 import { Image, getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import type { CollectionEntry } from 'astro:content';
 import { ordinal, type TeamAward } from '../../utils/awards';
 import type { BannerColor } from '../../utils/banners';
@@ -24,7 +25,7 @@ import TeamHistoryEvents from './TeamHistoryEvents.astro';
 type TeamRobot = CollectionEntry<'teams'>['data']['robots'][number];
 
 interface Props {
-  years: TeamYear<TeamRobot>[];
+  years: TeamYear<TeamRobot, ImageMetadata>[];
   /** Which season-games directory to look `robot.showGame` up in — FRC and FTC run
    * different games in the same year, so this can't be inferred from the year alone. */
   program: 'FRC' | 'FTC';
@@ -53,9 +54,9 @@ function claimEventAwards(eventName: string, awards: TeamAward[], claimed: TeamA
 // belongs to whichever thumbnail was clicked, without re-deriving it client-side — the
 // lightbox <img> is a plain <img>, not Astro's <Image>, since its src is set by that click
 // handler rather than known at build time.
-const robotImages = years.flatMap((year) => year.robots.flatMap((robot) => (robot.image ? [robot.image] : [])));
+const historyImages = years.flatMap((year) => [year.image, ...year.robots.map((robot) => robot.image)].filter((image) => image !== undefined));
 const fullSizeBySrc = new Map(
-  await Promise.all(robotImages.map(async (image) => [image.src, (await getImage({ src: image, width: 1600 })).src] as const)),
+  await Promise.all(historyImages.map(async (image) => [image.src, (await getImage({ src: image, width: 1600 })).src] as const)),
 );
 ---
 
@@ -85,6 +86,11 @@ const fullSizeBySrc = new Map(
       }));
 
       const filteredRobots = robotsWithGame.filter(({ robot, game }) => game || robot.description || robot.image);
+
+      // The season's own team photo leads, then any robot photos, in one column.
+      const photos = [entry, ...entry.robots].flatMap(({ image, imageAlt }) =>
+        image ? [{ image, alt: imageAlt ? firstPlain(imageAlt) : '' }] : [],
+      );
 
       return (
       <details class="card group overflow-hidden" open={index === 0} data-reveal>
@@ -136,7 +142,7 @@ const fullSizeBySrc = new Map(
               there: the season name, a description, a photo, and the events list. A robot
               entry that's name-only, with no events either, contributes nothing here, by
               design. */}
-          {(filteredRobots.length > 0 || entry.events.length > 0) && (
+          {(filteredRobots.length > 0 || photos.length > 0 || entry.events.length > 0) && (
             <div class="flex flex-col gap-4 sm:flex-row sm:gap-6">
               {/* Events always anchors the bottom of this column — game/description (when
                   either is present) sit above it; when neither is, events simply starts the
@@ -191,24 +197,23 @@ const fullSizeBySrc = new Map(
                   of one. w-full sm:w-48 is the same "stack on mobile, fixed-width column on
                   sm+" split as the parent's own flex-col/sm:flex-row. aspect-[4/3] replaces
                   reliance on a source photo's own (often near-square) proportions, so every
-                  robot photo crops to the same shape regardless of what it was shot at. A
-                  second robot's photo (rare — see entry.robots.length > 1 above) stacks
-                  below the first rather than needing its own row. */}
-              {filteredRobots.some(({ robot }) => robot.image) && (
+                  photo crops to the same shape regardless of what it was shot at. A second
+                  photo (a season photo plus a robot's, or two robots') stacks below the
+                  first rather than needing its own row. */}
+              {photos.length > 0 && (
                 <div class="flex flex-col gap-4 sm:w-48 sm:shrink-0">
-                  {filteredRobots.map(
-                    ({ robot }) =>
-                      robot.image && (
+                  {photos.map(
+                    ({ image, alt }) => (
                         <button
                           type="button"
                           class="group relative block shrink-0 overflow-hidden rounded-media"
                           data-photo-trigger
-                          data-photo-src={fullSizeBySrc.get(robot.image.src)}
-                          data-photo-alt={robot.imageAlt ? firstPlain(robot.imageAlt) : ''}
+                          data-photo-src={fullSizeBySrc.get(image.src)}
+                          data-photo-alt={alt}
                         >
                           <Image
-                            src={robot.image}
-                            alt={robot.imageAlt ? firstPlain(robot.imageAlt) : ''}
+                            src={image}
+                            alt={alt}
                             widths={[400, 800]}
                             sizes="(min-width: 640px) 192px, 100vw"
                             class="aspect-[4/3] w-full object-cover"

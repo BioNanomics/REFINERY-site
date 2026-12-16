@@ -351,8 +351,19 @@ const teams = defineCollection({
               districtRank: z.number().int().positive().optional(),
               districtPoints: z.number().int().nonnegative().optional(),
               districtRankSource: z.string().url().optional(),
+              // A photo of the team from that season (a group or award shot). A photo of the
+              // robot belongs on its `robots` entry instead.
+              image: image().optional(),
+              imageAlt: z.string().optional(),
             })
             .superRefine((season, ctx) => {
+              if (season.image && !season.imageAlt) {
+                ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  path: ['imageAlt'],
+                  message: 'imageAlt is required whenever image is set.',
+                });
+              }
               if (season.districtRank !== undefined && !season.districtRankSource) {
                 ctx.addIssue({
                   code: z.ZodIssueCode.custom,
