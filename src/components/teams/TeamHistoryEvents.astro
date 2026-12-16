@@ -10,6 +10,7 @@
 import { ordinal, type TeamAward } from '../../utils/awards';
 import type { BannerColor } from '../../utils/banners';
 import { formatUtcDate } from '../../utils/dates';
+import { isPastEvent } from '../../utils/events';
 import { formatRecord, type SeasonEvent, type SeasonRecord } from '../../utils/teamHistory';
 import FirstText from '../brand/FirstText.astro';
 import TeamHistoryAwardRow from './TeamHistoryAwardRow.astro';
@@ -32,8 +33,8 @@ const upcoming = eventsWithAwards
   .sort((a, b) => (a.date?.valueOf() ?? 0) - (b.date?.valueOf() ?? 0));
 
 // Built pages are static, so an event still flagged upcoming after its date (results not
-// entered yet) says so rather than claiming it's still ahead.
-const builtAt = Date.now();
+// entered yet) says so rather than claiming it's still ahead. isPastEvent() compares calendar
+// days in Fort Wayne's timezone, so the label first appears the day after the event ends.
 const dateLabel = (event: SeasonEvent): string => {
   if (!event.date) return '';
   const start = formatUtcDate(event.date);
@@ -41,7 +42,8 @@ const dateLabel = (event: SeasonEvent): string => {
     ? `${start} – ${formatUtcDate(event.dateEnd)}`
     : start;
 };
-const isPast = (event: SeasonEvent): boolean => ((event.dateEnd ?? event.date)?.valueOf() ?? Infinity) < builtAt;
+const isPast = (event: SeasonEvent): boolean =>
+  !!event.date && isPastEvent({ dateStart: event.date, dateEnd: event.dateEnd });
 ---
 
 <div class="space-y-4">
